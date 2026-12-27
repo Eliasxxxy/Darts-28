@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>FIFA Darts Style</title>
+    <style>
+        body {
+            background-color: #f5f2eb;
+            color: #2b2b2b;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Leichte Orange Streifen im Hintergrund */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 100px,
+                rgba(255, 140, 0, 0.05) 100px,
+                rgba(255, 140, 0, 0.05) 200px
+            );
+            z-index: -1;
+        }
+
+        .spiel-container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 2px solid #ff8c00;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #1a1a1a;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .punkte-anzeige {
+            font-size: 80px;
+            font-weight: bold;
+            color: #ff8c00;
+            margin: 20px 0;
+        }
+
+        input {
+            padding: 12px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            width: 80%;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        button {
+            background-color: #ff8c00;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background-color: #e07b00;
+        }
+
+        #nachricht {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="spiel-container">
+        <h1>EA Darts 23</h1>
+        <p>Restpunkte</p>
+        <div class="punkte-anzeige" id="punkteAnzeige">501</div>
+        
+        <input type="number" id="wurfEingabe" placeholder="Punkte eingeben" min="0" max="180">
+        <br>
+        <button onclick="werfen()">Pfeil werfen</button>
+        
+        <div id="nachricht">Viel Erfolg!</div>
+    </div>
+
+    <script>
+        let punkte = 501;
+
+        function werfen() {
+            let eingabeFeld = document.getElementById("wurfEingabe");
+            let wurf = parseInt(eingabeFeld.value);
+            let anzeige = document.getElementById("punkteAnzeige");
+            let nachricht = document.getElementById("nachricht");
+
+            if (isNaN(wurf) || wurf < 0 || wurf > 180) {
+                nachricht.innerHTML = "Bitte gib eine Zahl zwischen 0 und 180 ein!";
+                return;
+            }
+
+            if (wurf > punkte) {
+                nachricht.innerHTML = "Überworfen! Zu viele Punkte.";
+                eingabeFeld.value = "";
+                return;
+            }
+
+            punkte = punkte - wurf;
+            anzeige.innerHTML = punkte;
+            eingabeFeld.value = "";
+
+            if (punkte === 0) {
+                nachricht.innerHTML = "GEWONNEN! TOOOOR!";
+                document.querySelector("button").disabled = true;
+            } else {
+                nachricht.innerHTML = "Starker Wurf! Weiter geht's.";
+            }
+        }
+    </script>
+
+</body>
+</html>
