@@ -1,1 +1,778 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>DARTS ULTIMATE 2028 – DART28</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+  :root { --creme:#f3ede1; --navy:#0d1b3d; --navy2:#16295a; --orange:#ff7a1a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--navy);
+    font-family:'Barlow Condensed', Arial, sans-serif; touch-action:none;
+    user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  #szene { position:fixed; inset:0; display:block; }
+  .screen { position:fixed; inset:0; display:none; z-index:10; }
+  .screen.aktiv { display:block; }
 
+  /* ---------- HAUPTMENÜ ---------- */
+  #menue { background:var(--creme); overflow:hidden; }
+  #menue .streifen-navy { position:absolute; right:-25vw; top:-20vh; width:75vw; height:140vh;
+    background:var(--navy); transform:skewX(-14deg); }
+  #menue .streifen-orange { position:absolute; right:47vw; top:-20vh; width:2.2vw; height:140vh;
+    background:var(--orange); transform:skewX(-14deg); }
+  #menue .streifen-linie { position:absolute; right:52vw; top:-20vh; width:4px; height:140vh;
+    background:var(--navy); transform:skewX(-14deg); opacity:.25; }
+  .deko { position:absolute; right:7vw; top:50%; transform:translateY(-50%); width:min(34vw,62vh); aspect-ratio:1; z-index:1; }
+  .ziel { position:absolute; inset:0; border-radius:50%;
+    background:radial-gradient(circle, var(--orange) 0 4%, transparent 4.5%),
+      repeating-radial-gradient(circle, transparent 0 11%, rgba(243,237,225,.18) 11% 12.5%);
+    border:6px solid var(--orange); }
+  .gross28 { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-style:italic; font-size:min(22vw,40vh); color:transparent;
+    -webkit-text-stroke:3px var(--creme); opacity:.9; }
+  @media (max-aspect-ratio: 1/1) {
+    #menue .streifen-navy { display:none; }
+    #menue .streifen-orange { right:-3vw; width:6vw; }
+    #menue .streifen-linie, .deko { display:none; }
+  }
+  .menue-inhalt { position:relative; z-index:2; max-width:560px; padding:7vh 7vw; height:100%;
+    display:flex; flex-direction:column; justify-content:center; }
+  .logo { font-weight:900; font-style:italic; font-size:clamp(54px,12vw,128px); line-height:.82;
+    color:var(--navy); letter-spacing:-1px; }
+  .logo span { color:var(--orange); }
+  .untertitel { font-weight:800; font-style:italic; font-size:clamp(16px,3vw,24px); color:var(--navy);
+    margin:10px 0 26px; letter-spacing:4px; }
+  .knopf { display:block; width:100%; text-align:left; background:var(--navy); color:#fff; border:none;
+    font-family:inherit; font-weight:900; font-style:italic; font-size:clamp(24px,4.6vw,36px);
+    padding:12px 24px 12px 22px; margin-bottom:12px; cursor:pointer; text-transform:uppercase;
+    clip-path:polygon(0 0,100% 0,95% 100%,0 100%); border-left:8px solid var(--orange);
+    transition:transform .15s, background .15s; }
+  .knopf small { display:block; font-size:.5em; font-weight:600; font-style:normal; opacity:.8; letter-spacing:1px; }
+  .knopf:hover, .knopf:focus-visible { background:var(--orange); color:var(--navy); transform:translateX(10px); outline:none; }
+  .einstellungen { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .wahl { background:#fff; border:3px solid var(--navy); color:var(--navy); font-family:inherit;
+    font-weight:800; font-size:18px; padding:6px 14px; cursor:pointer; text-transform:uppercase; }
+  .wahl b { color:var(--orange); }
+  .wahl:hover { background:var(--navy); color:#fff; }
+  .steuerung-info { margin-top:22px; color:var(--navy); font-weight:600; font-size:17px; line-height:1.35; max-width:420px; }
+  .steuerung-info b { color:var(--orange); }
+
+  /* ---------- HUD ---------- */
+  #hud { pointer-events:none; }
+  .scorebox { position:absolute; top:14px; left:14px; min-width:210px; filter:drop-shadow(0 8px 18px rgba(0,0,0,.4)); }
+  .sb-kopf { display:flex; gap:16px; justify-content:space-between; background:var(--orange); color:var(--navy);
+    font-weight:900; font-style:italic; font-size:18px; padding:3px 12px; letter-spacing:1px;
+    clip-path:polygon(0 0,100% 0,96% 100%,0 100%); }
+  .sb-haupt { background:var(--navy); color:var(--creme); padding:2px 14px 0; display:flex; align-items:baseline; gap:12px; }
+  .sb-label { font-weight:800; font-style:italic; font-size:18px; color:var(--orange); letter-spacing:2px; }
+  .sb-zahl { font-weight:900; font-style:italic; font-size:64px; line-height:1; }
+  .sb-fuss { background:var(--creme); color:var(--navy); display:flex; justify-content:space-between; align-items:center;
+    gap:12px; padding:4px 14px; font-weight:800; font-size:18px; }
+  .sb-fuss2 { background:var(--navy2); color:var(--creme); padding:3px 14px; font-weight:600; font-size:16px;
+    clip-path:polygon(0 0,100% 0,100% 100%,4% 100%); }
+  .sb-fuss2 b { color:var(--orange); }
+  #pfeile i { display:inline-block; width:10px; height:22px; margin-right:4px; background:var(--orange);
+    clip-path:polygon(50% 0,100% 30%,70% 30%,70% 100%,30% 100%,30% 30%,0 30%); }
+  #pfeile i.weg { background:#c9c2b4; }
+  .eckknopf { position:absolute; top:14px; right:14px; pointer-events:auto; background:var(--navy); color:#fff;
+    border:3px solid var(--orange); font-family:inherit; font-weight:900; font-style:italic; font-size:20px;
+    padding:6px 16px; cursor:pointer; }
+  .eckknopf:hover { background:var(--orange); color:var(--navy); }
+  #banner { position:absolute; left:50%; top:24%; transform:translate(-50%,-50%) skewX(-10deg) scale(.6);
+    background:var(--orange); color:var(--navy); font-weight:900; font-style:italic; font-size:clamp(34px,7vw,64px);
+    padding:4px 30px; opacity:0; transition:opacity .15s, transform .2s; white-space:nowrap;
+    border-left:10px solid var(--navy); border-right:10px solid var(--creme); }
+  #banner.zeigen { opacity:1; transform:translate(-50%,-50%) skewX(-10deg) scale(1); }
+  #banner.gross { font-size:clamp(54px,13vw,120px); background:var(--navy); color:var(--orange); border-left-color:var(--orange); }
+  #kraft { position:absolute; left:50%; bottom:46px; transform:translateX(-50%); width:min(300px,70vw); height:16px;
+    background:rgba(13,27,61,.85); border:2px solid var(--creme); }
+  #kraft .zone { position:absolute; left:40%; width:20%; top:0; bottom:0; background:rgba(255,122,26,.55); }
+  #kraftZeiger { position:absolute; top:-6px; bottom:-6px; width:5px; left:50%; background:var(--creme); display:none; }
+  #kraftText { position:absolute; top:-24px; left:0; right:0; text-align:center; color:var(--creme);
+    font-weight:800; font-style:italic; font-size:16px; letter-spacing:2px; text-shadow:0 2px 4px #000; }
+  #hinweis { position:absolute; left:0; right:0; bottom:12px; text-align:center; color:var(--creme);
+    font-weight:600; font-size:16px; text-shadow:0 2px 4px #000; padding:0 10px; }
+
+  /* ---------- ENDE ---------- */
+  #ende { background:rgba(13,27,61,.55); }
+  .ende-panel { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(440px,90vw);
+    background:var(--creme); padding:26px 28px 22px; border-left:12px solid var(--orange); }
+  .ende-titel { font-weight:900; font-style:italic; font-size:clamp(44px,10vw,72px); line-height:.9; color:var(--navy); }
+  .ende-titel span { color:var(--orange); }
+  .ende-werte { display:flex; gap:12px; margin:18px 0; }
+  .ende-werte div { flex:1; background:var(--navy); color:var(--creme); padding:8px 12px; font-weight:600; font-size:15px; }
+  .ende-werte b { display:block; font-weight:900; font-style:italic; font-size:36px; color:var(--orange); }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<canvas id="szene"></canvas>
+
+<!-- HAUPTMENÜ -->
+<div id="menue" class="screen aktiv">
+  <div class="streifen-navy"></div><div class="streifen-linie"></div><div class="streifen-orange"></div>
+  <div class="deko"><div class="ziel"></div><div class="gross28">28</div></div>
+  <div class="menue-inhalt">
+    <div class="logo">DARTS<br>ULTIMATE<br><span>2028</span></div>
+    <div class="untertitel">DART28 · PHASE 1</div>
+    <button class="knopf" id="startSpiel">Schnelles Spiel<small>501 · Double Out · Solo</small></button>
+    <button class="knopf" id="startTraining">Training<small>Frei werfen · Punkte sammeln</small></button>
+    <div class="einstellungen">
+      <button class="wahl" id="stufeKnopf">Stufe: <b>Amateur</b></button>
+      <button class="wahl" id="grafikKnopf">Grafik: <b>Hoch</b></button>
+    </div>
+    <div class="steuerung-info">
+      <b>So wirfst du:</b> Maustaste oder Finger gedrückt halten und zielen,
+      dann <b>schnell nach oben wischen</b> und loslassen. Die Wischgeschwindigkeit ist deine Wurfkraft,
+      seitliches Wischen lenkt den Pfeil ab.
+    </div>
+  </div>
+</div>
+
+<!-- SPIEL-HUD -->
+<div id="hud" class="screen">
+  <div class="scorebox">
+    <div class="sb-kopf"><span id="modusName">501</span><span id="stufeName">AMATEUR</span></div>
+    <div class="sb-haupt"><div class="sb-label" id="restLabel">REST</div><div class="sb-zahl" id="rest">501</div></div>
+    <div class="sb-fuss"><span id="pfeile"><i></i><i></i><i></i></span><span id="zugwuerfe">–</span></div>
+    <div class="sb-fuss2">Ø <b id="schnitt">0.0</b> &nbsp;·&nbsp; Pfeile <b id="anzahl">0</b></div>
+  </div>
+  <button class="eckknopf" id="menueKnopf">MENÜ</button>
+  <div id="banner"></div>
+  <div id="kraft"><div class="zone"></div><div id="kraftZeiger"></div><div id="kraftText">WURFKRAFT</div></div>
+  <div id="hinweis">Halten &amp; zielen · schnell nach oben wischen · loslassen</div>
+</div>
+
+<!-- ENDE -->
+<div id="ende" class="screen">
+  <div class="ende-panel">
+    <div class="ende-titel">GAME<br><span>SHOT!</span></div>
+    <div class="ende-werte">
+      <div>Pfeile<b id="endePfeile">0</b></div>
+      <div>Average<b id="endeSchnitt">0.0</b></div>
+    </div>
+    <button class="knopf" id="nochmal">Nochmal</button>
+    <button class="knopf" id="zumMenue">Hauptmenü</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ================== KONSTANTEN ==================
+const ZAHLEN = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+// Echte Maße eines Steeldart-Boards in Metern
+const BR = { bull:0.00635, outerBull:0.0159, trebleIn:0.099, trebleOut:0.107,
+             doubleIn:0.162, doubleOut:0.170, brett:0.2255 };
+const BOARD_Y = 1.73;            // Höhe Bullseye (offizielles Maß)
+const BOARD_Z = 0;               // Vorderseite der Scheibe
+const ABWURF = new THREE.Vector3(0.09, 1.60, 2.30);   // Hand an der Abwurflinie (2,37 m)
+const KAM = new THREE.Vector3(0, 1.66, 2.62);          // Augen des Spielers
+const BLICK = new THREE.Vector3(0, BOARD_Y - 0.03, 0);
+const G = 9.81, DRAG = 0.08, IDEAL_WISCH = 2.0, TEMPO = 7.2;
+
+const STUFEN = [
+  { name:'Anfänger',   fehler:0.30, zittern:0.002 },
+  { name:'Amateur',    fehler:0.50, zittern:0.004 },
+  { name:'Profi',      fehler:0.75, zittern:0.006 },
+  { name:'Weltklasse', fehler:1.00, zittern:0.008 },
+  { name:'Legende',    fehler:1.25, zittern:0.011 },
+];
+let stufe = 1, grafikHoch = true;
+
+const $ = id => document.getElementById(id);
+
+// ================== RENDERER & SZENE ==================
+const canvas = $('szene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const umgebung = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // Spiegelungen nur für Metall
+scene.background = new THREE.Color(0x081230);
+scene.fog = new THREE.Fog(0x081230, 5, 16);
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 50);
+camera.position.copy(KAM);
+camera.lookAt(BLICK);
+scene.add(camera);
+// Feste "Ziel-Kamera" für das Zielen (Kamera kann sich bei Treffern bewegen)
+const zielKamera = camera.clone();
+
+// ---------- Licht ----------
+scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x141a2e, 0.55));
+const spot = new THREE.SpotLight(0xfff1dc, 28, 0, Math.PI / 8, 0.5, 2);
+spot.position.set(0, 3.1, 1.5);
+spot.target.position.set(0, BOARD_Y, 0);
+spot.castShadow = true;
+spot.shadow.mapSize.set(1024, 1024);
+spot.shadow.bias = -0.0004;
+spot.shadow.camera.near = 0.5;
+spot.shadow.camera.far = 6;
+scene.add(spot, spot.target);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+fill.position.set(0, 1.7, 4);
+scene.add(fill);
+
+// ---------- Arena ----------
+const boden = new THREE.Mesh(new THREE.PlaneGeometry(30, 30),
+  new THREE.MeshStandardMaterial({ color:0x0f1a36, roughness:0.75, metalness:0.1 }));
+boden.rotation.x = -Math.PI / 2;
+boden.receiveShadow = true;
+scene.add(boden);
+
+const wand = new THREE.Mesh(new THREE.PlaneGeometry(30, 12),
+  new THREE.MeshStandardMaterial({ color:0x0d1b3d, roughness:0.9 }));
+wand.position.set(0, 6, -0.06);
+wand.receiveShadow = true;
+scene.add(wand);
+
+// Geometrische Leuchtstreifen im Sport-Look
+function streifen(x, breite, farbe, staerke) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(breite, 12),
+    new THREE.MeshStandardMaterial({ color:farbe, emissive:farbe, emissiveIntensity:staerke }));
+  m.position.set(x, 3, -0.055);
+  m.rotation.z = -0.25;
+  scene.add(m);
+}
+streifen(-1.3, 0.10, 0xff7a1a, 1.4);
+streifen(-1.12, 0.025, 0xf3ede1, 0.8);
+streifen(1.25, 0.10, 0xff7a1a, 1.4);
+streifen(1.43, 0.025, 0xf3ede1, 0.8);
+streifen(-2.6, 0.5, 0x16295a, 0.4);
+streifen(2.6, 0.5, 0x16295a, 0.4);
+
+// Umrandung + LED-Ring ums Board
+const umrandung = new THREE.Mesh(new THREE.CircleGeometry(0.3, 64),
+  new THREE.MeshStandardMaterial({ color:0x0a0a0f, roughness:0.95 }));
+umrandung.position.set(0, BOARD_Y, -0.04);
+umrandung.receiveShadow = true;
+scene.add(umrandung);
+const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.005, 12, 96),
+  new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:1.1 }));
+ledRing.position.set(0, BOARD_Y, -0.035);
+scene.add(ledRing);
+
+// Abwurflinie (Oche)
+const oche = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, 0.04),
+  new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:0.8 }));
+oche.position.set(0, 0.006, 2.37);
+scene.add(oche);
+
+// ---------- Dartboard ----------
+try { await document.fonts.load('800 52px "Barlow Condensed"'); } catch (e) {}
+
+function boardTextur() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1024;
+  const x = c.getContext('2d');
+  const M = 512, S = 512 / BR.brett;
+  x.fillStyle = '#111111';
+  x.beginPath(); x.arc(M, M, 512, 0, Math.PI * 2); x.fill();
+
+  function ring(ri, ra, farbe) {
+    for (let i = 0; i < 20; i++) {
+      const s = (-99 + i * 18) * Math.PI / 180, e = s + 18 * Math.PI / 180;
+      x.beginPath(); x.arc(M, M, ra * S, s, e); x.arc(M, M, ri * S, e, s, true); x.closePath();
+      x.fillStyle = farbe(i); x.fill();
+    }
+  }
+  const einfach = i => i % 2 === 0 ? '#161616' : '#efe2bf';
+  const farbig  = i => i % 2 === 0 ? '#c8102e' : '#0b7a3e';
+  ring(BR.trebleOut, BR.doubleIn, einfach);
+  ring(BR.outerBull, BR.trebleIn, einfach);
+  ring(BR.doubleIn, BR.doubleOut, farbig);
+  ring(BR.trebleIn, BR.trebleOut, farbig);
+  x.fillStyle = '#0b7a3e'; x.beginPath(); x.arc(M, M, BR.outerBull * S, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#c8102e'; x.beginPath(); x.arc(M, M, BR.bull * S, 0, Math.PI * 2); x.fill();
+
+  // Drähte (Spider)
+  x.strokeStyle = '#c4c4c4'; x.lineWidth = 2.2;
+  for (const r of [BR.bull, BR.outerBull, BR.trebleIn, BR.trebleOut, BR.doubleIn, BR.doubleOut]) {
+    x.beginPath(); x.arc(M, M, r * S, 0, Math.PI * 2); x.stroke();
+  }
+  for (let i = 0; i < 20; i++) {
+    const w = (-99 + i * 18) * Math.PI / 180;
+    x.beginPath();
+    x.moveTo(M + Math.cos(w) * BR.outerBull * S, M + Math.sin(w) * BR.outerBull * S);
+    x.lineTo(M + Math.cos(w) * BR.doubleOut * S, M + Math.sin(w) * BR.doubleOut * S);
+    x.stroke();
+  }
+  // Zahlenring
+  x.fillStyle = '#f3ede1';
+  x.font = '800 54px "Barlow Condensed", Arial, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const rz = (BR.doubleOut + BR.brett) / 2 * S;
+  for (let i = 0; i < 20; i++) {
+    const w = (-90 + i * 18) * Math.PI / 180;
+    x.save(); x.translate(M + Math.cos(w) * rz, M + Math.sin(w) * rz); x.rotate(w + Math.PI / 2);
+    x.fillText(ZAHLEN[i], 0, 0); x.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+const board = new THREE.Group();
+board.position.set(0, BOARD_Y, 0);
+scene.add(board);
+const korpus = new THREE.Mesh(new THREE.CylinderGeometry(BR.brett, BR.brett, 0.038, 96),
+  new THREE.MeshStandardMaterial({ color:0x121212, roughness:0.9 }));
+korpus.rotation.x = Math.PI / 2;
+korpus.position.z = -0.019;
+korpus.receiveShadow = true;
+const front = new THREE.Mesh(new THREE.CircleGeometry(BR.brett, 128),
+  new THREE.MeshStandardMaterial({ map:boardTextur(), roughness:0.85 }));
+front.position.z = 0.0005;
+front.receiveShadow = true;
+board.add(korpus, front);
+
+// Fadenkreuz zum Zielen
+const fadenkreuz = new THREE.Mesh(new THREE.RingGeometry(0.007, 0.0105, 32),
+  new THREE.MeshBasicMaterial({ color:0xff7a1a, transparent:true, opacity:0.95, depthTest:false }));
+fadenkreuz.renderOrder = 10;
+fadenkreuz.visible = false;
+scene.add(fadenkreuz);
+
+// ---------- Dartpfeil-Modell (Spitze zeigt nach -Z) ----------
+const MAT = {
+  metall: new THREE.MeshStandardMaterial({ color:0xc9ccd2, metalness:0.95, roughness:0.28, envMap:umgebung }),
+  griff:  new THREE.MeshStandardMaterial({ color:0x2a2f3a, metalness:0.8, roughness:0.45, envMap:umgebung }),
+  schaft: new THREE.MeshStandardMaterial({ color:0x0d1b3d, roughness:0.5 }),
+  flight: new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0x7a2a00, side:THREE.DoubleSide, roughness:0.6 }),
+};
+function dartModell() {
+  const g = new THREE.Group();
+  const teil = (geo, mat, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = Math.PI / 2; m.position.z = z; m.castShadow = true; g.add(m); return m;
+  };
+  const spitze = new THREE.Mesh(new THREE.ConeGeometry(0.0013, 0.032, 10), MAT.metall);
+  spitze.rotation.x = -Math.PI / 2; spitze.position.z = 0.016; spitze.castShadow = true; g.add(spitze);
+  teil(new THREE.CylinderGeometry(0.0034, 0.003, 0.02, 16), MAT.metall, 0.042);
+  teil(new THREE.CylinderGeometry(0.0036, 0.0036, 0.022, 16), MAT.griff, 0.063);
+  teil(new THREE.CylinderGeometry(0.0026, 0.0034, 0.012, 16), MAT.metall, 0.08);
+  teil(new THREE.CylinderGeometry(0.0021, 0.0021, 0.042, 12), MAT.schaft, 0.107);
+  const f1 = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.03), MAT.flight);
+  f1.rotation.y = Math.PI / 2; f1.position.z = 0.135; f1.castShadow = true;
+  const f2 = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.038), MAT.flight);
+  f2.rotation.x = Math.PI / 2; f2.position.z = 0.135; f2.castShadow = true;
+  g.add(f1, f2);
+  return g;
+}
+const VORNE = new THREE.Vector3(0, 0, -1);
+function ausrichten(mesh, richtung) {
+  mesh.quaternion.setFromUnitVectors(VORNE, richtung.clone().normalize());
+}
+
+// Pfeil in der Hand (am Bildrand sichtbar)
+const handPfeil = dartModell();
+camera.add(handPfeil);
+
+// ================== PHYSIK ==================
+function schritt(p, v, dt) {
+  v.x -= DRAG * v.x * dt;
+  v.y -= (G + DRAG * v.y) * dt;
+  v.z -= DRAG * v.z * dt;
+  p.addScaledVector(v, dt);
+}
+function simuliere(v0) {
+  const p = ABWURF.clone(), v = v0.clone();
+  for (let i = 0; i < 4000; i++) {
+    const alt = p.clone();
+    schritt(p, v, 0.0005);
+    if (p.z <= BOARD_Z) return alt.lerp(p, (alt.z - BOARD_Z) / (alt.z - p.z));
+    if (p.y < 0) return null;
+  }
+  return null;
+}
+// Abwurfgeschwindigkeit, mit der ein perfekter Wurf genau den Zielpunkt trifft
+function idealeGeschwindigkeit(ziel) {
+  const d = ziel.clone().sub(ABWURF);
+  const t = Math.abs(d.z) / TEMPO;
+  const v = new THREE.Vector3(d.x / t, d.y / t + 0.5 * G * t, -TEMPO);
+  for (let k = 0; k < 4; k++) {
+    const h = simuliere(v);
+    if (!h) break;
+    v.x += (ziel.x - h.x) / t;
+    v.y += (ziel.y - h.y) / t;
+  }
+  return v;
+}
+function gauss() {
+  return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+}
+
+// ================== WERTUNG ==================
+function wertung(dx, dy) {
+  const r = Math.hypot(dx, dy);
+  if (r <= BR.bull)      return { wert:50, doppel:true,  text:'BULLSEYE', kurz:'BULL' };
+  if (r <= BR.outerBull) return { wert:25, doppel:false, text:'25', kurz:'25' };
+  if (r > BR.doubleOut)  return { wert:0,  doppel:false, text:'DANEBEN', kurz:'0' };
+  let w = Math.atan2(dx, dy) * 180 / Math.PI;      // 0° = oben, im Uhrzeigersinn
+  w = ((w + 9) % 360 + 360) % 360;
+  const z = ZAHLEN[Math.floor(w / 18)];
+  if (r >= BR.doubleIn) return { wert:2 * z, doppel:true, text:'DOUBLE ' + z, kurz:'D' + z };
+  if (r >= BR.trebleIn && r <= BR.trebleOut) return { wert:3 * z, doppel:false, text:'TRIPLE ' + z, kurz:'T' + z };
+  return { wert:z, doppel:false, text:String(z), kurz:String(z) };
+}
+const DANEBEN = { wert:0, doppel:false, text:'DANEBEN', kurz:'0' };
+
+// ================== SPIELZUSTAND ==================
+let modus = null;            // 'spiel' oder 'training'
+let rest, startRest, pfeileImZug, zugPunkte, gesamtPunkte, gesamtPfeile, zugWuerfe;
+let pfeile = [];             // alle Pfeile auf dem Board / in der Luft
+let sperre = false, laeuft = false;
+
+function neuesSpiel(m) {
+  modus = m;
+  entfernePfeile();
+  rest = startRest = (m === 'spiel' ? 501 : 0);
+  pfeileImZug = zugPunkte = gesamtPunkte = gesamtPfeile = 0;
+  zugWuerfe = [];
+  sperre = false; laeuft = true;
+  zeigeScreen('hud');
+  $('modusName').textContent = m === 'spiel' ? '501 · DOUBLE OUT' : 'TRAINING';
+  $('restLabel').textContent = m === 'spiel' ? 'REST' : 'PUNKTE';
+  $('stufeName').textContent = STUFEN[stufe].name.toUpperCase();
+  $('kraftZeiger').style.display = 'none';
+  $('kraftText').textContent = 'WURFKRAFT';
+  aktualisiereHud();
+  banner(m === 'spiel' ? 'GAME ON!' : 'TRAINING', true);
+}
+
+function entfernePfeile() {
+  for (const d of pfeile) scene.remove(d.mesh);
+  pfeile = [];
+}
+
+function fliegtNoch() { return pfeile.some(d => d.status === 'flug' || d.status === 'faellt'); }
+function kannWerfen() {
+  return laeuft && !sperre && pfeileImZug < 3 && !fliegtNoch() && !fokus;
+}
+
+function treffer(t) {
+  pfeileImZug++; gesamtPfeile++;
+  zugWuerfe.push(t.kurz);
+
+  if (modus === 'training') {
+    rest += t.wert;
+    gesamtPunkte += t.wert; zugPunkte += t.wert;
+    if (pfeileImZug === 3) { zugAnsage(); zugEnde(); } else einzelAnsage(t);
+    aktualisiereHud();
+    return;
+  }
+
+  const neu = rest - t.wert;
+  if (neu < 0 || neu === 1 || (neu === 0 && !t.doppel)) {
+    banner('ÜBERWORFEN', true);
+    rest = startRest; zugPunkte = 0;
+    zugEnde();
+  } else if (neu === 0) {
+    rest = 0;
+    gesamtPunkte += zugPunkte + t.wert;
+    banner('GAME SHOT!', true);
+    sperre = true; laeuft = false;
+    setTimeout(zeigeEnde, 1700);
+  } else {
+    rest = neu; zugPunkte += t.wert;
+    if (pfeileImZug === 3) { gesamtPunkte += zugPunkte; zugAnsage(); zugEnde(); }
+    else einzelAnsage(t);
+  }
+  aktualisiereHud();
+}
+
+function einzelAnsage(t) {
+  if (t.wert === 0) banner('DANEBEN');
+  else banner(t.text, t.kurz === 'T20' || t.kurz === 'BULL');
+}
+function zugAnsage() {
+  if (zugPunkte === 180) banner('ONE HUNDRED AND EIGHTY!', true);
+  else banner(String(zugPunkte), zugPunkte >= 100);
+}
+
+function zugEnde() {
+  sperre = true;
+  setTimeout(() => {
+    if (!laeuft) return;
+    entfernePfeile();
+    pfeileImZug = 0; zugPunkte = 0; zugWuerfe = [];
+    startRest = rest;
+    sperre = false;
+    aktualisiereHud();
+  }, 1500);
+}
+
+function aktualisiereHud() {
+  $('rest').textContent = rest;
+  $('anzahl').textContent = gesamtPfeile;
+  $('schnitt').textContent = gesamtPfeile ? ((gesamtPunkte + (modus === 'spiel' && rest !== 0 ? zugPunkte : 0)) / gesamtPfeile * 3).toFixed(1) : '0.0';
+  $('zugwuerfe').textContent = zugWuerfe.length ? zugWuerfe.join(' · ') : '–';
+  const icons = $('pfeile').children;
+  for (let i = 0; i < 3; i++) icons[i].classList.toggle('weg', i < pfeileImZug);
+}
+
+function zeigeEnde() {
+  $('endePfeile').textContent = gesamtPfeile;
+  $('endeSchnitt').textContent = (gesamtPunkte / gesamtPfeile * 3).toFixed(1);
+  zeigeScreen('ende');
+}
+
+let bannerTimer;
+function banner(text, gross = false) {
+  const b = $('banner');
+  b.textContent = text;
+  b.className = 'zeigen' + (gross ? ' gross' : '');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { b.className = gross ? 'gross' : ''; }, gross ? 1500 : 900);
+}
+
+function zeigeScreen(name) {
+  for (const s of ['menue', 'hud', 'ende']) $(s).classList.toggle('aktiv', s === name);
+  if (name === 'ende') $('hud').classList.add('aktiv');
+}
+
+// ================== STEUERUNG: SELBER WERFEN ==================
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const ebene = new THREE.Plane(new THREE.Vector3(0, 0, 1), -BOARD_Z);
+let halten = false, verlauf = [], versatz = 0;
+
+function zielPunkt(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, zielKamera);
+  const p = new THREE.Vector3();
+  return ray.ray.intersectPlane(ebene, p) ? p : null;
+}
+function zielZeigen(cx, cy) {
+  const p = zielPunkt(cx, cy - versatz);
+  if (!p) { fadenkreuz.visible = false; return; }
+  fadenkreuz.position.set(p.x, p.y, BOARD_Z + 0.003);
+  fadenkreuz.visible = true;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (!kannWerfen()) return;
+  halten = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  versatz = e.pointerType === 'touch' ? 80 : 0;   // auf dem Handy über dem Finger zielen
+  verlauf = [{ x:e.clientX, y:e.clientY, t:performance.now() }];
+  zielZeigen(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!halten) return;
+  const jetzt = performance.now();
+  verlauf.push({ x:e.clientX, y:e.clientY, t:jetzt });
+  while (verlauf.length > 2 && jetzt - verlauf[0].t > 500) verlauf.shift();
+  // Ziel nur bei ruhiger Bewegung verschieben, nicht beim schnellen Wurf-Wisch
+  const n = verlauf.length;
+  if (n >= 2) {
+    const a = verlauf[n - 2], b = verlauf[n - 1];
+    const tempo = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, b.t - a.t) / innerHeight * 1000;
+    if (tempo < 0.6) zielZeigen(e.clientX, e.clientY);
+  }
+});
+canvas.addEventListener('pointerup', e => {
+  if (!halten) return;
+  halten = false;
+  verlauf.push({ x:e.clientX, y:e.clientY, t:performance.now() });
+  werfen();
+});
+canvas.addEventListener('pointercancel', () => { halten = false; fadenkreuz.visible = false; });
+
+function werfen() {
+  const ende = verlauf[verlauf.length - 1];
+  // Beginn des Wurf-Wischs suchen: rückwärts, solange die Bewegung nach oben ging
+  let i = verlauf.length - 1;
+  while (i > 0 && verlauf[i - 1].y === verlauf[i].y && ende.t - verlauf[i - 1].t <= 60) i--;   // Stillstand am Ende überspringen
+  while (i > 0 && verlauf[i - 1].y > verlauf[i].y && ende.t - verlauf[i - 1].t <= 250) i--;
+  const start = verlauf[i];
+  const dt = Math.max(16, ende.t - start.t) / 1000;
+  const hochTempo  = (start.y - ende.y) / innerHeight / dt;   // Bildschirmhöhen pro Sekunde
+  const seitTempo  = (ende.x - start.x) / innerHeight / dt;
+
+  if (hochTempo < 0.35) {
+    fadenkreuz.visible = false;
+    $('hinweis').textContent = 'Zu langsam! Wische schnell nach oben und lass dabei los.';
+    return;
+  }
+  $('hinweis').textContent = 'Halten & zielen · schnell nach oben wischen · loslassen';
+
+  // Zielpunkt = wo das Fadenkreuz stand
+  const ziel = fadenkreuz.visible
+    ? fadenkreuz.position.clone().setZ(BOARD_Z)
+    : zielPunkt(start.x, start.y - versatz);
+  fadenkreuz.visible = false;
+  if (!ziel) return;
+
+  const st = STUFEN[stufe];
+  ziel.x += gauss() * st.zittern;
+  ziel.y += gauss() * st.zittern;
+
+  const kraft = Math.min(2, Math.max(0.4, hochTempo / IDEAL_WISCH));
+  const effektiv = 1 + (kraft - 1) * 0.25 * st.fehler;
+  const v = idealeGeschwindigkeit(ziel).multiplyScalar(effektiv);
+  v.x += seitTempo * 0.4 * st.fehler;
+
+  kraftAnzeige(kraft);
+
+  const mesh = dartModell();
+  scene.add(mesh);
+  const d = { mesh, p:ABWURF.clone(), v, status:'flug', wackel:0, basis:null };
+  mesh.position.copy(d.p);
+  ausrichten(mesh, v);
+  pfeile.push(d);
+}
+
+function kraftAnzeige(kraft) {
+  const z = $('kraftZeiger');
+  z.style.display = 'block';
+  z.style.left = (Math.min(1, Math.max(0, kraft - 0.5)) * 100) + '%';
+  const prozent = Math.round(kraft * 100);
+  let text = 'PERFEKT';
+  if (kraft < 0.9) text = 'ZU SCHWACH'; else if (kraft > 1.1) text = 'ZU STARK';
+  $('kraftText').textContent = 'WURFKRAFT ' + prozent + '% · ' + text;
+}
+
+// ================== FLUG & EINSCHLAG ==================
+function einschlag(d, hit) {
+  const dx = hit.x, dy = hit.y - BOARD_Y;
+  if (Math.hypot(dx, dy) <= BR.brett) {
+    // Pfeil bleibt genau an der Einschlagstelle stecken
+    const richtung = d.v.clone().normalize();
+    d.p.copy(hit).addScaledVector(richtung, 0.011);
+    d.status = 'steckt';
+    d.mesh.position.copy(d.p);
+    ausrichten(d.mesh, d.v);
+    d.basis = d.mesh.quaternion.clone();
+    d.wackel = 1;
+    kameraFokus(hit);
+    treffer(wertung(dx, dy));
+  } else {
+    // Abpraller an der Umrandung: fällt zu Boden
+    d.p.copy(hit); d.p.z = 0.02;
+    d.v.set(d.v.x * 0.15, -0.4, 0.9);
+    d.status = 'faellt';
+    treffer(DANEBEN);
+  }
+}
+
+const wackelAchse = new THREE.Vector3(1, 0, 0), wackelQ = new THREE.Quaternion();
+function physik(dt) {
+  for (const d of pfeile) {
+    if (d.status === 'flug') {
+      let r = dt;
+      while (r > 0 && d.status === 'flug') {
+        const h = Math.min(0.002, r); r -= h;
+        const alt = d.p.clone();
+        schritt(d.p, d.v, h);
+        if (d.p.z <= BOARD_Z) einschlag(d, alt.lerp(d.p, (alt.z - BOARD_Z) / (alt.z - d.p.z)));
+        else if (d.p.y <= 0.01) { d.p.y = 0.01; d.status = 'boden'; treffer(DANEBEN); }
+      }
+      if (d.status === 'flug' || d.status === 'boden') { d.mesh.position.copy(d.p); if (d.status === 'flug') ausrichten(d.mesh, d.v); }
+    } else if (d.status === 'faellt') {
+      d.v.y -= G * dt;
+      d.p.addScaledVector(d.v, dt);
+      d.mesh.rotation.x += dt * 7;
+      if (d.p.y <= 0.01) { d.p.y = 0.01; d.status = 'boden'; }
+      d.mesh.position.copy(d.p);
+    } else if (d.status === 'steckt' && d.wackel > 0.001) {
+      d.wackel *= Math.exp(-dt * 7);
+      wackelQ.setFromAxisAngle(wackelAchse, Math.sin(performance.now() / 22) * 0.06 * d.wackel);
+      d.mesh.quaternion.copy(d.basis).multiply(wackelQ);
+    }
+  }
+}
+
+// ================== KAMERA ==================
+let fokus = null;
+const blick = BLICK.clone();
+function kameraFokus(hit) {
+  fokus = { pos:new THREE.Vector3(hit.x * 0.5, hit.y + 0.03, 1.55), look:hit.clone(), bis:performance.now() + 450 };
+}
+function kameraUpdate(dt, jetzt) {
+  if (fokus && jetzt > fokus.bis) fokus = null;
+  const zielPos = fokus ? fokus.pos : KAM, zielBlick = fokus ? fokus.look : BLICK;
+  const k = 1 - Math.exp(-dt * (fokus ? 6 : 9));
+  camera.position.lerp(zielPos, k);
+  blick.lerp(zielBlick, k);
+  camera.lookAt(blick);
+  handPfeil.visible = laeuft && kannWerfen() && !halten && camera.position.distanceTo(KAM) < 0.05;
+}
+
+// ================== BILDSCHIRMGRÖSSE ==================
+function groesse() {
+  const w = innerWidth, h = innerHeight, aspekt = w / h;
+  renderer.setPixelRatio(grafikHoch ? Math.min(devicePixelRatio, 2) : 1);
+  renderer.setSize(w, h);
+  const abstand = KAM.distanceTo(BLICK);
+  const noetig = Math.max(0.68, 0.56 / aspekt);           // sichtbare Höhe in Metern
+  const fov = 2 * Math.atan(noetig / 2 / abstand) * 180 / Math.PI;
+  for (const cam of [camera, zielKamera]) { cam.aspect = aspekt; cam.fov = fov; cam.updateProjectionMatrix(); }
+  zielKamera.position.copy(KAM); zielKamera.lookAt(BLICK); zielKamera.updateMatrixWorld();
+  // Pfeil in der Hand unten rechts ins Bild setzen
+  const halbH = 0.3 * Math.tan(fov * Math.PI / 360);
+  handPfeil.position.set(halbH * aspekt * 0.6, -halbH * 0.7, -0.3);
+  handPfeil.rotation.set(0.12, -0.12, 0);
+}
+addEventListener('resize', groesse);
+groesse();
+
+function grafikSetzen() {
+  renderer.shadowMap.enabled = grafikHoch;
+  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  groesse();
+}
+
+// ================== MENÜS ==================
+$('startSpiel').onclick = () => neuesSpiel('spiel');
+$('startTraining').onclick = () => neuesSpiel('training');
+$('stufeKnopf').onclick = () => {
+  stufe = (stufe + 1) % STUFEN.length;
+  $('stufeKnopf').innerHTML = 'Stufe: <b>' + STUFEN[stufe].name + '</b>';
+};
+$('grafikKnopf').onclick = () => {
+  grafikHoch = !grafikHoch;
+  $('grafikKnopf').innerHTML = 'Grafik: <b>' + (grafikHoch ? 'Hoch' : 'Leistung') + '</b>';
+  grafikSetzen();
+};
+function zumMenue() {
+  laeuft = false; sperre = false; fokus = null;
+  entfernePfeile();
+  fadenkreuz.visible = false;
+  zeigeScreen('menue');
+}
+$('menueKnopf').onclick = zumMenue;
+$('zumMenue').onclick = zumMenue;
+$('nochmal').onclick = () => neuesSpiel(modus);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('hud').classList.contains('aktiv')) zumMenue();
+  if (e.key === 'Enter' && $('ende').classList.contains('aktiv')) neuesSpiel(modus);
+});
+
+// ================== HAUPTSCHLEIFE ==================
+let letzte = performance.now();
+function loop(jetzt) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (jetzt - letzte) / 1000);
+  letzte = jetzt;
+  physik(dt);
+  kameraUpdate(dt, jetzt);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
