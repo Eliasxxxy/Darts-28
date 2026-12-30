@@ -104,6 +104,45 @@
   .ende-werte { display:flex; gap:12px; margin:18px 0; }
   .ende-werte div { flex:1; background:var(--navy); color:var(--creme); padding:8px 12px; font-weight:600; font-size:15px; }
   .ende-werte b { display:block; font-weight:900; font-style:italic; font-size:36px; color:var(--orange); }
+
+  input { user-select:text; -webkit-user-select:text; }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:5;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(3,8,24,.55) 100%); }
+  #blende { position:fixed; inset:0; background:#02050f; opacity:0; pointer-events:none; z-index:50; transition:opacity .35s; }
+  #blende.an { opacity:1; }
+  .spieler-felder { display:flex; gap:10px; margin-bottom:12px; }
+  .feld { flex:1; display:flex; flex-direction:column; color:var(--navy); font-weight:800; font-size:14px; letter-spacing:2px; }
+  .feld input { margin-top:3px; font-family:inherit; font-weight:900; font-style:italic; font-size:22px; color:var(--navy);
+    background:#fff; border:3px solid var(--navy); padding:4px 10px; width:100%; text-transform:uppercase; outline:none; }
+  .feld input:focus { border-color:var(--orange); }
+  @media (max-height: 760px) { .steuerung-info { display:none; } .logo { font-size:clamp(46px,9vh,96px); } .untertitel { margin:6px 0 14px; } }
+  @media (max-height: 600px) { .knopf { padding:6px 18px; margin-bottom:8px; font-size:24px; } }
+
+  /* ---------- WALK-ON ---------- */
+  #walkon { pointer-events:none; }
+  .balken { position:absolute; left:0; right:0; height:8vh; background:#000; transition:transform .6s; }
+  .balken.oben { top:0; } .balken.unten { bottom:0; }
+  .wo-live { position:absolute; top:calc(8vh + 14px); left:16px; display:flex; align-items:center; gap:8px;
+    background:var(--navy); color:var(--creme); font-weight:900; font-style:italic; font-size:18px; padding:3px 12px;
+    border-left:6px solid var(--orange); letter-spacing:2px; }
+  .wo-live i { width:10px; height:10px; border-radius:50%; background:#ff2d2d; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  .wo-ansage { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) skewX(-10deg); white-space:nowrap;
+    font-weight:900; font-style:italic; font-size:clamp(30px,7vw,78px); color:var(--creme); letter-spacing:2px;
+    text-shadow:0 4px 30px rgba(255,122,26,.8), 0 2px 0 var(--navy); opacity:0; transition:opacity .3s, letter-spacing 1.2s; }
+  .wo-ansage.zeigen { opacity:1; letter-spacing:6px; }
+  .wo-name { position:absolute; left:4vw; bottom:calc(8vh + 4vh); transform:translateX(-120%); transition:transform .55s cubic-bezier(.2,.9,.2,1.1);
+    filter:drop-shadow(0 10px 24px rgba(0,0,0,.5)); max-width:92vw; }
+  .wo-name.zeigen { transform:translateX(0); }
+  .wo-spitz { display:inline-block; background:var(--navy); color:var(--orange); font-weight:900; font-style:italic;
+    font-size:clamp(18px,3.4vw,30px); padding:2px 16px; letter-spacing:3px; clip-path:polygon(0 0,100% 0,94% 100%,0 100%); }
+  .wo-voll { background:var(--orange); color:var(--navy); font-weight:900; font-style:italic; font-size:clamp(46px,10vw,104px);
+    line-height:.95; padding:2px 40px 0 18px; clip-path:polygon(0 0,100% 0,96% 100%,0 100%); border-left:10px solid var(--creme);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wo-info { display:inline-block; background:var(--creme); color:var(--navy); font-weight:800; font-size:clamp(14px,2.4vw,20px);
+    padding:3px 16px; letter-spacing:2px; clip-path:polygon(0 0,100% 0,100% 100%,3% 100%); }
+  #skipKnopf { top:calc(8vh + 14px); pointer-events:auto; }
+  @media (max-width: 560px) { .wo-live span { display:none; } #skipKnopf { font-size:17px; padding:5px 12px; } }
 </style>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -113,6 +152,8 @@
 <body>
 
 <canvas id="szene"></canvas>
+<div id="vignette"></div>
+<div id="blende"></div>
 
 <!-- HAUPTMENÜ -->
 <div id="menue" class="screen aktiv">
@@ -120,12 +161,19 @@
   <div class="deko"><div class="ziel"></div><div class="gross28">28</div></div>
   <div class="menue-inhalt">
     <div class="logo">DARTS<br>ULTIMATE<br><span>2028</span></div>
-    <div class="untertitel">DART28 · PHASE 1</div>
+    <div class="untertitel">DART28 · ARENA EDITION</div>
+    <div class="spieler-felder">
+      <label class="feld">DEIN NAME<input id="nameFeld" maxlength="14" value="SPIELER" autocomplete="off"></label>
+      <label class="feld">SPITZNAME<input id="spitzFeld" maxlength="18" value="THE ROCKET" autocomplete="off"></label>
+    </div>
     <button class="knopf" id="startSpiel">Schnelles Spiel<small>501 · Double Out · Solo</small></button>
     <button class="knopf" id="startTraining">Training<small>Frei werfen · Punkte sammeln</small></button>
     <div class="einstellungen">
       <button class="wahl" id="stufeKnopf">Stufe: <b>Amateur</b></button>
       <button class="wahl" id="grafikKnopf">Grafik: <b>Hoch</b></button>
+      <button class="wahl" id="walkonKnopf">Walk-On: <b>An</b></button>
+      <button class="wahl" id="musikKnopf">Musik: <b>Hymne</b></button>
+      <button class="wahl" id="soundKnopf">Sound: <b>An</b></button>
     </div>
     <div class="steuerung-info">
       <b>So wirfst du:</b> Maustaste oder Finger gedrückt halten und zielen,
@@ -149,6 +197,19 @@
   <div id="hinweis">Halten &amp; zielen · schnell nach oben wischen · loslassen</div>
 </div>
 
+<!-- WALK-ON -->
+<div id="walkon" class="screen">
+  <div class="balken oben"></div><div class="balken unten"></div>
+  <div class="wo-live"><i></i>LIVE<span>&nbsp;· DART28 ARENA</span></div>
+  <button class="eckknopf" id="skipKnopf">ÜBERSPRINGEN ▸</button>
+  <div class="wo-ansage" id="woAnsage"></div>
+  <div class="wo-name" id="woName">
+    <div class="wo-spitz" id="woSpitz">"THE ROCKET"</div>
+    <div class="wo-voll" id="woVoll">SPIELER</div>
+    <div class="wo-info" id="woInfo">501 · DOUBLE OUT</div>
+  </div>
+</div>
+
 <!-- ENDE -->
 <div id="ende" class="screen">
   <div class="ende-panel">
@@ -165,6 +226,10 @@
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ================== KONSTANTEN ==================
 const ZAHLEN = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -186,6 +251,13 @@ const STUFEN = [
   { name:'Legende',    fehler:1.25, zittern:0.011 },
 ];
 let stufe = 1, grafikHoch = true;
+const MUSIKSTILE = ['Hymne', 'Rock', 'Techno'];
+const gespeichert = (() => { try { return JSON.parse(localStorage.getItem('dart28') || '{}'); } catch (e) { return {}; } })();
+let spielerName = gespeichert.name || 'SPIELER', spitzName = gespeichert.spitz ?? 'THE ROCKET';
+let walkonAn = gespeichert.walkon ?? true, soundAn = gespeichert.sound ?? true, musikStil = gespeichert.musik ?? 0;
+function speichern() {
+  try { localStorage.setItem('dart28', JSON.stringify({ name:spielerName, spitz:spitzName, walkon:walkonAn, sound:soundAn, musik:musikStil })); } catch (e) {}
+}
 
 const $ = id => document.getElementById(id);
 
@@ -201,13 +273,20 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 const umgebung = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // Spiegelungen nur für Metall
-scene.background = new THREE.Color(0x081230);
-scene.fog = new THREE.Fog(0x081230, 5, 16);
+scene.background = new THREE.Color(0x050b22);
+scene.fog = new THREE.Fog(0x050b22, 9, 30);
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 50);
 camera.position.copy(KAM);
 camera.lookAt(BLICK);
 scene.add(camera);
+
+// Nachbearbeitung: Leuchten (Bloom) für LEDs, Pyro und Lichter
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.25, 1.7);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 // Feste "Ziel-Kamera" für das Zielen (Kamera kann sich bei Treffern bewegen)
 const zielKamera = camera.clone();
 
@@ -227,14 +306,36 @@ fill.position.set(0, 1.7, 4);
 scene.add(fill);
 
 // ---------- Arena ----------
+function canvasTextur(w, h, malen, wdh) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  malen(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (wdh) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(wdh[0], wdh[1]); }
+  return t;
+}
+const bodenTex = canvasTextur(512, 512, (x, w, h) => {
+  x.fillStyle = '#0b1430'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.025})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  x.strokeStyle = 'rgba(120,150,255,.10)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h);
+}, [15, 15]);
 const boden = new THREE.Mesh(new THREE.PlaneGeometry(30, 30),
-  new THREE.MeshStandardMaterial({ color:0x0f1a36, roughness:0.75, metalness:0.1 }));
+  new THREE.MeshStandardMaterial({ map:bodenTex, roughness:0.32, metalness:0.55, envMap:umgebung, envMapIntensity:0.35 }));
 boden.rotation.x = -Math.PI / 2;
 boden.receiveShadow = true;
 scene.add(boden);
 
+const wandTex = canvasTextur(256, 256, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#0e1d44'); g.addColorStop(1, '#0a1534');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth = 2;
+  for (let i = -w; i < w * 2; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h * 0.5, h); x.stroke(); }
+  x.strokeStyle = 'rgba(255,122,26,.07)'; x.lineWidth = 6;
+  x.beginPath(); x.moveTo(0, h * 0.75); x.lineTo(w, h * 0.25); x.stroke();
+}, [24, 10]);
 const wand = new THREE.Mesh(new THREE.PlaneGeometry(30, 12),
-  new THREE.MeshStandardMaterial({ color:0x0d1b3d, roughness:0.9 }));
+  new THREE.MeshStandardMaterial({ map:wandTex, roughness:0.85 }));
 wand.position.set(0, 6, -0.06);
 wand.receiveShadow = true;
 scene.add(wand);
@@ -247,27 +348,44 @@ function streifen(x, breite, farbe, staerke) {
   m.rotation.z = -0.25;
   scene.add(m);
 }
-streifen(-1.3, 0.10, 0xff7a1a, 1.4);
+streifen(-1.3, 0.10, 0xff7a1a, 7);
 streifen(-1.12, 0.025, 0xf3ede1, 0.8);
-streifen(1.25, 0.10, 0xff7a1a, 1.4);
+streifen(1.25, 0.10, 0xff7a1a, 7);
 streifen(1.43, 0.025, 0xf3ede1, 0.8);
 streifen(-2.6, 0.5, 0x16295a, 0.4);
 streifen(2.6, 0.5, 0x16295a, 0.4);
 
 // Umrandung + LED-Ring ums Board
-const umrandung = new THREE.Mesh(new THREE.CircleGeometry(0.3, 64),
-  new THREE.MeshStandardMaterial({ color:0x0a0a0f, roughness:0.95 }));
+const umrandungTex = canvasTextur(1024, 1024, (x, w) => {
+  const M = w / 2;
+  const g = x.createRadialGradient(M, M, M * 0.6, M, M, M);
+  g.addColorStop(0, '#0b0b10'); g.addColorStop(1, '#16161e');
+  x.fillStyle = g; x.beginPath(); x.arc(M, M, M, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 14000; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.03})`; x.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
+  x.strokeStyle = '#ff7a1a'; x.lineWidth = 10; x.beginPath(); x.arc(M, M, M - 8, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = 'rgba(243,237,225,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(M, M, M - 26, 0, Math.PI * 2); x.stroke();
+  const text = 'DARTS ULTIMATE 2028  ·  DART28 ARENA  ·  ';
+  x.font = 'italic 900 40px "Barlow Condensed", Arial'; x.fillStyle = '#f3ede1'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const r = M * 0.86, teile = (text + text).split('');
+  for (let i = 0; i < teile.length; i++) {
+    const w0 = -Math.PI / 2 + i / teile.length * Math.PI * 2;
+    x.save(); x.translate(M + Math.cos(w0) * r, M + Math.sin(w0) * r); x.rotate(w0 + Math.PI / 2);
+    x.globalAlpha = 0.55; x.fillText(teile[i], 0, 0); x.restore();
+  }
+});
+const umrandung = new THREE.Mesh(new THREE.CircleGeometry(0.34, 96),
+  new THREE.MeshStandardMaterial({ map:umrandungTex, roughness:0.9 }));
 umrandung.position.set(0, BOARD_Y, -0.04);
 umrandung.receiveShadow = true;
 scene.add(umrandung);
-const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.005, 12, 96),
-  new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:1.1 }));
+const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.006, 12, 128),
+  new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:2.2 }));
 ledRing.position.set(0, BOARD_Y, -0.035);
 scene.add(ledRing);
 
 // Abwurflinie (Oche)
 const oche = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, 0.04),
-  new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:0.8 }));
+  new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:5 }));
 oche.position.set(0, 0.006, 2.37);
 scene.add(oche);
 
@@ -298,6 +416,14 @@ function boardTextur() {
   x.fillStyle = '#0b7a3e'; x.beginPath(); x.arc(M, M, BR.outerBull * S, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#c8102e'; x.beginPath(); x.arc(M, M, BR.bull * S, 0, Math.PI * 2); x.fill();
 
+  // Sisal-Fasern
+  x.save(); x.beginPath(); x.arc(M, M, BR.doubleOut * S, 0, Math.PI * 2); x.clip();
+  for (let i = 0; i < 70000; i++) {
+    const hell = Math.random() < 0.5;
+    x.fillStyle = hell ? `rgba(255,255,255,${Math.random() * 0.07})` : `rgba(0,0,0,${Math.random() * 0.16})`;
+    x.fillRect(Math.random() * 1024, Math.random() * 1024, 1.5, 1.5);
+  }
+  x.restore();
   // Drähte (Spider)
   x.strokeStyle = '#c4c4c4'; x.lineWidth = 2.2;
   for (const r of [BR.bull, BR.outerBull, BR.trebleIn, BR.trebleOut, BR.doubleIn, BR.doubleOut]) {
@@ -334,11 +460,24 @@ const korpus = new THREE.Mesh(new THREE.CylinderGeometry(BR.brett, BR.brett, 0.0
 korpus.rotation.x = Math.PI / 2;
 korpus.position.z = -0.019;
 korpus.receiveShadow = true;
+const bumpTex = canvasTextur(512, 512, (x, w) => {
+  x.fillStyle = '#808080'; x.fillRect(0, 0, w, w);
+  for (let i = 0; i < 40000; i++) { const v = 90 + Math.random() * 80 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * w, Math.random() * w, 1, 1); }
+});
 const front = new THREE.Mesh(new THREE.CircleGeometry(BR.brett, 128),
-  new THREE.MeshStandardMaterial({ map:boardTextur(), roughness:0.85 }));
+  new THREE.MeshStandardMaterial({ map:boardTextur(), roughness:0.82, bumpMap:bumpTex, bumpScale:0.6 }));
 front.position.z = 0.0005;
 front.receiveShadow = true;
 board.add(korpus, front);
+for (const r of [BR.doubleOut, BR.trebleOut, BR.outerBull]) {
+  const draht = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0007, 6, 160),
+    new THREE.MeshStandardMaterial({ color:0xd8d8d8, metalness:1, roughness:0.25, envMap:umgebung }));
+  draht.position.z = 0.0012;
+  board.add(draht);
+}
+const rand = new THREE.Mesh(new THREE.TorusGeometry(BR.brett, 0.005, 10, 128),
+  new THREE.MeshStandardMaterial({ color:0x1a1a1a, metalness:0.6, roughness:0.4, envMap:umgebung }));
+board.add(rand);
 
 // Fadenkreuz zum Zielen
 const fadenkreuz = new THREE.Mesh(new THREE.RingGeometry(0.007, 0.0105, 32),
@@ -381,6 +520,514 @@ function ausrichten(mesh, richtung) {
 // Pfeil in der Hand (am Bildrand sichtbar)
 const handPfeil = dartModell();
 camera.add(handPfeil);
+
+
+const ARENA_BANDEN = [];
+// ================== ARENA: LAUFSTEG, PUBLIKUM, LICHTSHOW ==================
+const LAUF_START = 14.2, LAUF_ENDE = 3.5;
+const dunkel = new THREE.MeshStandardMaterial({ color:0x0a1128, roughness:0.8 });
+const ledOrange = new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff7a1a, emissiveIntensity:8 });
+const ledCreme = new THREE.MeshStandardMaterial({ color:0xf3ede1, emissive:0xf3ede1, emissiveIntensity:1.2 });
+
+function ledSchild(text, unter) {
+  return canvasTextur(1024, 256, (x, w, h) => {
+    x.fillStyle = '#0d1b3d'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#ff7a1a';
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(w * 0.07, 0); x.lineTo(w * 0.04, h); x.lineTo(0, h); x.fill();
+    x.beginPath(); x.moveTo(w, 0); x.lineTo(w * 0.93, 0); x.lineTo(w * 0.96, h); x.lineTo(w, h); x.fill();
+    x.fillStyle = '#f3ede1'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'italic 900 130px "Barlow Condensed", Arial'; x.fillText(text, w / 2, unter ? h * 0.42 : h / 2);
+    if (unter) { x.fillStyle = '#ff7a1a'; x.font = 'italic 800 52px "Barlow Condensed", Arial'; x.fillText(unter, w / 2, h * 0.82); }
+    x.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, w, 1);   // LED-Raster
+  });
+}
+
+// Laufsteg mit LED-Kanten
+const steg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, LAUF_START - LAUF_ENDE + 1.5),
+  new THREE.MeshStandardMaterial({ color:0x111d42, roughness:0.4, metalness:0.4, envMap:umgebung, envMapIntensity:0.3 }));
+steg.rotation.x = -Math.PI / 2;
+steg.position.set(0, 0.004, (LAUF_START + LAUF_ENDE) / 2 + 0.4);
+steg.receiveShadow = true;
+scene.add(steg);
+for (const s of [-1, 1]) {
+  const kante = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.012, LAUF_START - LAUF_ENDE + 1.5), ledOrange);
+  kante.position.set(s * 0.85, 0.008, steg.position.z);
+  scene.add(kante);
+  // Absperrung mit LED-Werbebanden
+  const bande = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, LAUF_START - LAUF_ENDE - 0.6), dunkel);
+  bande.position.set(s * 1.1, 0.475, (LAUF_START + LAUF_ENDE) / 2 + 0.4);
+  scene.add(bande);
+  const bandTex = canvasTextur(2048, 128, (x, w, h) => {
+    x.fillStyle = '#0d1b3d'; x.fillRect(0, 0, w, h);
+    x.font = 'italic 900 92px "Barlow Condensed", Arial'; x.textBaseline = 'middle';
+    let px = 30, i = 0;
+    while (px < w) {
+      const txt = i % 2 ? 'DART28' : 'DARTS ULTIMATE 2028';
+      x.fillStyle = i % 2 ? '#ff7a1a' : '#f3ede1';
+      x.fillText(txt, px, h / 2);
+      px += x.measureText(txt).width + 90; i++;
+    }
+  });
+  bandTex.wrapS = THREE.RepeatWrapping; bandTex.repeat.set(2, 1);
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(LAUF_START - LAUF_ENDE - 0.6, 0.5),
+    new THREE.MeshBasicMaterial({ map:bandTex, toneMapped:false }));
+  band.position.set(s * (1.1 - 0.045), 0.6, bande.position.z);
+  band.rotation.y = -s * Math.PI / 2;
+  band.userData.tex = bandTex;
+  scene.add(band);
+  ARENA_BANDEN.push(band);
+}
+
+// Tunnel / Eingang mit Leuchtschild
+const tunnel = new THREE.Group();
+tunnel.position.set(0, 0, LAUF_START + 0.6);
+for (const s of [-1, 1]) {
+  const saeule = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), dunkel);
+  saeule.position.set(s * 1.1, 1.5, 0); tunnel.add(saeule);
+  const streifen = new THREE.Mesh(new THREE.BoxGeometry(0.04, 3, 0.31), ledOrange);
+  streifen.position.set(s * 0.95, 1.5, 0); tunnel.add(streifen);
+}
+const tunnelSchild = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.62), new THREE.MeshBasicMaterial({ map:ledSchild('DART28'), toneMapped:false }));
+tunnelSchild.position.set(0, 3.2, -0.16); tunnelSchild.rotation.y = Math.PI;
+tunnel.add(tunnelSchild);
+const tunnelLoch = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3), new THREE.MeshBasicMaterial({ color:0x000000 }));
+tunnelLoch.position.set(0, 1.5, 0.3); tunnelLoch.rotation.y = Math.PI;
+tunnel.add(tunnelLoch);
+scene.add(tunnel);
+
+// Große LED-Leinwände neben dem Board
+const leinwandMat = new THREE.MeshBasicMaterial({ map:ledSchild('DART28', 'WORLD DARTS ARENA'), toneMapped:false });
+for (const s of [-1, 1]) {
+  const lw = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), leinwandMat);
+  lw.position.set(s * 2.35, 2.45, -0.05);
+  scene.add(lw);
+  const rahmen = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.56, 0.03), dunkel);
+  rahmen.position.set(s * 2.35, 2.45, -0.07);
+  scene.add(rahmen);
+}
+function leinwaendeSetzen() {
+  leinwandMat.map.dispose();
+  leinwandMat.map = ledSchild(spielerName, spitzName ? '"' + spitzName + '"' : 'DART28');
+  leinwandMat.needsUpdate = true;
+}
+
+// Tribünen + Publikum (Instanzen = schnell)
+const PUBLIKUM = [];
+const tribuenenMat = new THREE.MeshStandardMaterial({ color:0x0c1430, roughness:0.9 });
+for (const s of [-1, 1]) {
+  for (let r = 0; r < 12; r++) {
+    const x = s * (2.1 + r * 0.55), y = 0.2 + r * 0.34;
+    const stufeBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, y, 15), tribuenenMat);
+    stufeBox.position.set(x, y / 2, 9.3);
+    stufeBox.receiveShadow = true;
+    scene.add(stufeBox);
+    for (let z = 2.4; z < 16.4; z += 0.48) {
+      if (Math.random() < 0.08) continue;
+      PUBLIKUM.push({ x:x + (Math.random() - 0.5) * 0.12, y, z:z + (Math.random() - 0.5) * 0.12,
+        ph:Math.random() * 6.28, tempo:5 + Math.random() * 4, hoch:0.04 + Math.random() * 0.1 });
+    }
+  }
+}
+// Stehplätze hinter dem Eingang
+for (let r = 0; r < 8; r++) for (let x = -1.8; x <= 1.8; x += 0.45) {
+  if (Math.abs(x) < 1.3) continue;
+  PUBLIKUM.push({ x, y:0, z:LAUF_START - 1 - r * 0.5, ph:Math.random() * 6.28, tempo:5 + Math.random() * 4, hoch:0.06 + Math.random() * 0.1 });
+}
+const HEMDEN = [0xff7a1a, 0xf3ede1, 0x2c4fa3, 0xd12a3a, 0x2a8a4a, 0x1d1d26, 0xf2c230, 0x7a3cc2];
+const HAUT = [0xf0c8a0, 0xd9a47c, 0xb07a52, 0x7a4e30, 0xf6d6b8];
+const koerper = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.15, 0.3, 3, 8), new THREE.MeshStandardMaterial({ roughness:0.8 }), PUBLIKUM.length);
+const koepfe = new THREE.InstancedMesh(new THREE.SphereGeometry(0.095, 10, 8), new THREE.MeshStandardMaterial({ roughness:0.7 }), PUBLIKUM.length);
+const farbe = new THREE.Color();
+PUBLIKUM.forEach((p, i) => {
+  koerper.setColorAt(i, farbe.setHex(HEMDEN[i % HEMDEN.length]));
+  koepfe.setColorAt(i, farbe.setHex(HAUT[(i * 7) % HAUT.length]));
+});
+scene.add(koerper, koepfe);
+// Handy-Lichter im Publikum
+const handyPos = [];
+PUBLIKUM.forEach((p, i) => { if (i % 6 === 0) handyPos.push(p.x, p.y + 0.95, p.z); });
+const handyGeo = new THREE.BufferGeometry();
+handyGeo.setAttribute('position', new THREE.Float32BufferAttribute(handyPos, 3));
+const handyLichter = new THREE.Points(handyGeo, new THREE.PointsMaterial({ color:0xfff4e0, size:0.05, transparent:true, opacity:0.9, depthWrite:false }));
+scene.add(handyLichter);
+
+const dummy = new THREE.Object3D();
+let stimmung = 0.3;   // wie wild das Publikum feiert
+function publikumUpdate(t) {
+  PUBLIKUM.forEach((p, i) => {
+    const hops = Math.max(0, Math.sin(t * p.tempo + p.ph)) * p.hoch * (0.4 + stimmung * 1.6);
+    dummy.position.set(p.x, p.y + 0.3 + hops, p.z); dummy.updateMatrix();
+    koerper.setMatrixAt(i, dummy.matrix);
+    dummy.position.y += 0.33; dummy.updateMatrix();
+    koepfe.setMatrixAt(i, dummy.matrix);
+  });
+  koerper.instanceMatrix.needsUpdate = koepfe.instanceMatrix.needsUpdate = true;
+  handyLichter.material.opacity = 0.6 + Math.sin(t * 3) * 0.3;
+}
+publikumUpdate(0);
+
+// Lichttraverse mit Lichtkegeln
+const traverse = new THREE.Mesh(new THREE.BoxGeometry(5, 0.12, 0.12), new THREE.MeshStandardMaterial({ color:0x333a4a, metalness:0.8, roughness:0.4 }));
+const KEGEL = [];
+for (const z of [4.5, 8.5, 12.5]) {
+  const tr = traverse.clone(); tr.position.set(0, 6.5, z); scene.add(tr);
+  for (const x of [-1.6, 1.6]) {
+    const geo = new THREE.ConeGeometry(0.75, 6.5, 32, 1, true); geo.translate(0, -3.25, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: x < 0 ? 0xff9a4a : 0x7fa2ff, transparent:true, opacity:0.07,
+      blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false });
+    const k = new THREE.Mesh(geo, mat);
+    k.position.set(x, 6.45, z);
+    k.userData.ph = Math.random() * 6;
+    scene.add(k);
+    KEGEL.push(k);
+  }
+}
+function kegelUpdate(t) {
+  for (const k of KEGEL) {
+    k.rotation.z = Math.sin(t * 0.9 + k.userData.ph) * 0.45;
+    k.rotation.x = Math.cos(t * 0.7 + k.userData.ph) * 0.3;
+  }
+}
+// Licht für Tribünen und den Spieler auf dem Laufsteg
+const tribLicht1 = new THREE.PointLight(0xff8a3a, 14, 0, 2); tribLicht1.position.set(-5, 4.5, 9); scene.add(tribLicht1);
+const tribLicht2 = new THREE.PointLight(0x6f8fff, 14, 0, 2); tribLicht2.position.set(5, 4.5, 9); scene.add(tribLicht2);
+const folgeSpot = new THREE.SpotLight(0xfff3e0, 0, 0, Math.PI / 11, 0.6, 1.5);
+folgeSpot.position.set(0, 6.4, 10);
+scene.add(folgeSpot, folgeSpot.target);
+const pyroLicht = new THREE.PointLight(0xff8a2a, 0, 6, 2);
+scene.add(pyroLicht);
+
+// ================== PARTIKEL: PYRO, FLAMMEN, KONFETTI, FUNKEN ==================
+const punktTex = canvasTextur(64, 64, (x) => {
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+});
+class Partikel {
+  constructor(max, o) {
+    this.max = max; this.o = o; this.liste = [];
+    this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    geo.setDrawRange(0, 0);
+    this.geo = geo;
+    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size:o.groesse, map:o.rund ? punktTex : null, vertexColors:true,
+      transparent:true, depthWrite:false, blending:o.leuchten ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+  aus(p, v, c, leben) {
+    if (this.liste.length >= this.max) this.liste.shift();
+    this.liste.push({ p:p.clone(), v:v.clone(), c:c.clone(), l:leben, L:leben, ph:Math.random() * 6 });
+  }
+  update(dt, t) {
+    const o = this.o;
+    this.liste = this.liste.filter(q => (q.l -= dt) > 0);
+    this.liste.forEach((q, i) => {
+      q.v.y -= o.g * dt;
+      q.v.multiplyScalar(Math.max(0, 1 - o.luft * dt));
+      q.p.addScaledVector(q.v, dt);
+      if (q.p.y < 0.01) { q.p.y = 0.01; q.v.set(0, 0, 0); }
+      const f = o.verblassen ? q.l / q.L : (o.flackern ? 0.45 + 0.55 * Math.abs(Math.sin(t * 9 + q.ph)) : 1);
+      this.pos.set([q.p.x, q.p.y, q.p.z], i * 3);
+      this.col.set([q.c.r * f, q.c.g * f, q.c.b * f], i * 3);
+    });
+    this.geo.setDrawRange(0, this.liste.length);
+    this.geo.attributes.position.needsUpdate = this.geo.attributes.color.needsUpdate = true;
+  }
+}
+const funken = new Partikel(2600, { groesse:0.05, rund:true, leuchten:true, g:9.0, luft:0.6, verblassen:true });
+const flammen = new Partikel(900, { groesse:0.32, rund:true, leuchten:true, g:-3.0, luft:2.2, verblassen:true });
+const rauch = new Partikel(500, { groesse:1.6, rund:true, leuchten:true, g:-0.15, luft:0.8, verblassen:true });
+const konfetti = new Partikel(1500, { groesse:0.03, rund:false, leuchten:false, g:0.9, luft:2.6, verblassen:false, flackern:true });
+const ALLE_PARTIKEL = [funken, flammen, rauch, konfetti];
+const PYRO_FARBEN = [new THREE.Color(1, 0.55, 0.12), new THREE.Color(1, 0.8, 0.3), new THREE.Color(1, 0.95, 0.75)];
+const KONFETTI_FARBEN = [new THREE.Color(0xff7a1a), new THREE.Color(0xf3ede1), new THREE.Color(0x4f7dff), new THREE.Color(0xffd23a)];
+let fontaenen = [];
+const tmpP = new THREE.Vector3(), tmpV = new THREE.Vector3();
+function pyro(x, y, z, dauer = 0.7, hoehe = 1) {
+  fontaenen.push({ x, y, z, bis:dauer, hoehe });
+  pyroLicht.position.set(x, y + 1, z); pyroLicht.intensity = 12;
+  sound.boom();
+}
+function fontaenenUpdate(dt) {
+  fontaenen = fontaenen.filter(f => (f.bis -= dt) > 0);
+  for (const f of fontaenen) {
+    const n = Math.ceil(dt * (grafikHoch ? 420 : 180));
+    for (let i = 0; i < n; i++) {
+      funken.aus(tmpP.set(f.x, f.y, f.z), tmpV.set(gauss() * 0.35, (6 + Math.random() * 3.5) * f.hoehe, gauss() * 0.35),
+        PYRO_FARBEN[i % 3], 0.6 + Math.random() * 0.7);
+    }
+    for (let i = 0; i < Math.ceil(n / 5); i++)
+      flammen.aus(tmpP.set(f.x + gauss() * 0.05, f.y, f.z + gauss() * 0.05), tmpV.set(gauss() * 0.15, 4 * f.hoehe + Math.random() * 2, gauss() * 0.15),
+        new THREE.Color(0.9, 0.35 + Math.random() * 0.2, 0.05), 0.35 + Math.random() * 0.25);
+    if (Math.random() < dt * 12) rauch.aus(tmpP.set(f.x, f.y + 0.6, f.z), tmpV.set(gauss() * 0.3, 0.7, gauss() * 0.3), new THREE.Color(0.06, 0.07, 0.11), 3);
+  }
+  pyroLicht.intensity *= Math.exp(-dt * 3);
+}
+function konfettiRegen(mitte, breite, menge) {
+  for (let i = 0; i < menge; i++) {
+    konfetti.aus(tmpP.set(mitte.x + (Math.random() - 0.5) * breite, mitte.y + Math.random() * 0.6, mitte.z + (Math.random() - 0.5) * breite * 0.5),
+      tmpV.set(gauss() * 1.2, 1 + Math.random() * 2.5, gauss() * 1.2), KONFETTI_FARBEN[i % 4], 3 + Math.random() * 2.5);
+  }
+}
+function treffFunken(p) {
+  for (let i = 0; i < 18; i++)
+    funken.aus(p, tmpV.set(gauss() * 0.5, Math.random() * 0.6, 0.2 + Math.random() * 0.6), new THREE.Color(0.9, 0.85, 0.7), 0.18 + Math.random() * 0.15);
+}
+// Pyro-Startrampen am Laufsteg
+const PYRO_STELLEN = [];
+for (const z of [5.2, 8.2, 11.2]) for (const s of [-1, 1]) {
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.22), new THREE.MeshStandardMaterial({ color:0x202634, metalness:0.7, roughness:0.4 }));
+  box.position.set(s * 1.1, 1.0, z); scene.add(box);
+  PYRO_STELLEN.push(box.position.clone().setY(1.07));
+}
+
+// ================== SPIELERFIGUR FÜR DEN WALK-ON ==================
+function baueFigur() {
+  const mat = c => new THREE.MeshStandardMaterial({ color:c, roughness:0.6 });
+  const haut = mat(0xe3b48c), hemd = mat(0x16295a), hose = mat(0x121318), schuh = mat(0x060606), haar = mat(0x2a1a10);
+  const akzent = new THREE.MeshStandardMaterial({ color:0xff7a1a, emissive:0xff5a00, emissiveIntensity:0.35, roughness:0.5 });
+  const g = new THREE.Group();
+  const koerperTeile = new THREE.Group(); g.add(koerperTeile);
+  const add = (eltern, geo, m, x, y, z, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.z = sz; o.castShadow = true; eltern.add(o); return o; };
+  const beine = [], arme = [];
+  for (const s of [-1, 1]) {
+    const bein = new THREE.Group(); bein.position.set(s * 0.1, 0.92, 0); koerperTeile.add(bein);
+    add(bein, new THREE.CapsuleGeometry(0.075, 0.68, 4, 10), hose, 0, -0.42, 0);
+    add(bein, new THREE.BoxGeometry(0.11, 0.08, 0.26), schuh, 0, -0.87, -0.05);
+    beine.push(bein);
+    const arm = new THREE.Group(); arm.position.set(s * 0.25, 1.52, 0); koerperTeile.add(arm);
+    add(arm, new THREE.CapsuleGeometry(0.058, 0.42, 4, 10), hemd, 0, -0.27, 0);
+    add(arm, new THREE.CylinderGeometry(0.062, 0.062, 0.05, 14), akzent, 0, -0.12, 0);
+    add(arm, new THREE.SphereGeometry(0.052, 12, 10), haut, 0, -0.56, 0);
+    arme.push(arm);
+  }
+  add(koerperTeile, new THREE.CapsuleGeometry(0.19, 0.38, 4, 16), hemd, 0, 1.3, 0, 0.68);
+  add(koerperTeile, new THREE.CylinderGeometry(0.193, 0.193, 0.07, 24, 1, true), akzent, 0, 1.38, 0, 0.68);
+  add(koerperTeile, new THREE.CylinderGeometry(0.193, 0.193, 0.025, 24, 1, true), mat(0xf3ede1), 0, 1.33, 0, 0.68);
+  add(koerperTeile, new THREE.CylinderGeometry(0.05, 0.06, 0.1, 12), haut, 0, 1.62, 0);
+  add(koerperTeile, new THREE.SphereGeometry(0.115, 20, 16), haut, 0, 1.76, 0);
+  add(koerperTeile, new THREE.SphereGeometry(0.121, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.1), haar, 0, 1.775, 0.008);
+  g.visible = false;
+  scene.add(g);
+  return { g, koerperTeile, beine, arme };
+}
+const figur = baueFigur();
+
+// ================== SOUND (alles selbst erzeugt, keine fremden Songs) ==================
+const sound = {
+  ctx:null,
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain(); this.master.gain.value = 0.55; this.master.connect(c.destination);
+    this.musikGain = c.createGain(); this.musikGain.gain.value = 0; this.musikGain.connect(this.master);
+    const len = c.sampleRate * 2, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.rauschen = b;
+    const src = c.createBufferSource(); src.buffer = b; src.loop = true;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 650; bp.Q.value = 0.5;
+    this.publikum = c.createGain(); this.publikum.gain.value = 0;
+    src.connect(bp).connect(this.publikum).connect(this.master); src.start();
+  },
+  start() { this.init(); if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  get jetzt() { return this.ctx.currentTime; },
+  menge(level, zeit = 1) {
+    if (!this.ctx) return;
+    const g = this.publikum.gain, t = this.jetzt;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(soundAn ? level : 0, t + zeit);
+    this.basis = level;
+  },
+  jubel(staerke = 1) {
+    if (!this.ctx || !soundAn) return;
+    const g = this.publikum.gain, t = this.jetzt;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.18 + 0.32 * staerke, t + 0.25);
+    g.linearRampToValueAtTime(this.basis ?? 0.05, t + 2.8);
+  },
+  geraeusch(dauer, filterTyp, frequenz, laut, ziel = this.master, t0 = this.jetzt) {
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.rauschen;
+    const f = c.createBiquadFilter(); f.type = filterTyp; f.frequency.value = frequenz;
+    const g = c.createGain(); g.gain.setValueAtTime(laut, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dauer);
+    s.connect(f).connect(g).connect(ziel); s.start(t0, Math.random()); s.stop(t0 + dauer + 0.05);
+  },
+  ton(typ, freq, t0, dauer, laut, filter = 0, ziel = this.musikGain, freqEnde = 0) {
+    const c = this.ctx, o = c.createOscillator(); o.type = typ; o.frequency.setValueAtTime(freq, t0);
+    if (freqEnde) o.frequency.exponentialRampToValueAtTime(freqEnde, t0 + dauer);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(laut, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+    let k = o;
+    if (filter) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filter; o.connect(f); k = f; }
+    k.connect(g).connect(ziel); o.start(t0); o.stop(t0 + dauer + 0.05);
+  },
+  treffer() {
+    if (!this.ctx || !soundAn) return;
+    this.geraeusch(0.06, 'highpass', 2500, 0.5);
+    this.ton('triangle', 190, this.jetzt, 0.09, 0.35, 0, this.master, 90);
+  },
+  boom() {
+    if (!this.ctx || !soundAn) return;
+    this.geraeusch(0.9, 'lowpass', 500, 0.9);
+    this.geraeusch(0.6, 'bandpass', 3000, 0.25);
+    this.ton('sine', 90, this.jetzt, 0.5, 0.7, 0, this.master, 35);
+  },
+  musikStart(stil) {
+    if (!this.ctx || !soundAn) return;
+    this.musikStop(0);
+    const STIL = [
+      { bpm:128, bass:'sawtooth', lead:'triangle', snare:true,  arp:false },
+      { bpm:150, bass:'square',   lead:'sawtooth', snare:true,  arp:false },
+      { bpm:140, bass:'sawtooth', lead:'square',   snare:false, arp:true },
+    ][stil];
+    const AKKORDE = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];   // Am F C G
+    const MELODIE = [76, -1, 74, 72, 74, -1, 76, -1, 72, -1, 69, -1, 67, 69, 72, -1];
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const schritt = 60 / STIL.bpm / 4;
+    let next = this.jetzt + 0.05, i = 0;
+    const t = this.jetzt;
+    this.musikGain.gain.cancelScheduledValues(t);
+    this.musikGain.gain.setValueAtTime(0.0001, t); this.musikGain.gain.exponentialRampToValueAtTime(0.5, t + 0.8);
+    this.takt = setInterval(() => {
+      while (next < this.jetzt + 0.12) {
+        const takt = Math.floor(i / 16) % 4, s = i % 16, ak = AKKORDE[takt];
+        if (s % 4 === 0) this.ton('sine', 150, next, 0.3, 0.9, 0, this.musikGain, 45);                     // Kick
+        if (s % 4 === 2) this.geraeusch(0.05, 'highpass', 7000, 0.18, this.musikGain, next);               // Hi-Hat
+        if (STIL.snare && (s === 4 || s === 12)) this.geraeusch(0.18, 'bandpass', 1800, 0.5, this.musikGain, next);
+        if (s % 2 === 0) this.ton(STIL.bass, hz(ak[0] - 24), next, schritt * 1.8, 0.22, 600);               // Bass
+        if (STIL.arp) this.ton(STIL.lead, hz(ak[s % 3] + 12), next, schritt * 0.9, 0.06, 2400);           // Arpeggio
+        else {
+          if (s === 0) for (const n of ak) this.ton(STIL.lead, hz(n), next, schritt * 15, 0.05, 1800);     // Akkord-Fläche
+          const m = MELODIE[s];
+          if (takt % 2 === 1 && m > 0) this.ton(STIL.lead, hz(m - (takt === 3 ? 2 : 0)), next, schritt * 1.8, 0.08, 3000);
+        }
+        next += schritt; i++;
+      }
+    }, 25);
+  },
+  musikStop(fade = 1.2) {
+    clearInterval(this.takt); this.takt = null;
+    if (!this.ctx) return;
+    const g = this.musikGain.gain, t = this.jetzt;
+    g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, fade));
+  },
+};
+
+// ================== WALK-ON ABLAUF ==================
+let walkon = null;
+function ansage(text) {
+  const a = $('woAnsage');
+  if (!text) { a.classList.remove('zeigen'); return; }
+  a.textContent = text; a.classList.remove('zeigen'); void a.offsetWidth; a.classList.add('zeigen');
+}
+function starteWalkon() {
+  sound.start();
+  laeuft = false; fokus = null;
+  entfernePfeile();
+  zeigeScreen('walkon');
+  $('woVoll').textContent = spielerName;
+  $('woSpitz').textContent = spitzName ? '"' + spitzName + '"' : 'DART28';
+  $('woSpitz').style.display = 'inline-block';
+  $('woInfo').textContent = 'STUFE: ' + STUFEN[stufe].name.toUpperCase() + ' · 501 DOUBLE OUT';
+  $('woName').classList.remove('zeigen');
+  ansage('LADIES AND GENTLEMEN');
+  leinwaendeSetzen();
+  figur.g.visible = true;
+  figur.g.position.set(0, 0, LAUF_START + 0.4);
+  figur.g.rotation.y = 0;
+  folgeSpot.intensity = 22;
+  handPfeil.visible = false;
+  walkon = { t:0, ph:0, ereignisse:new Set(), fertig:false };
+  groesse();
+  sound.musikStart(musikStil);
+  sound.menge(0.22, 1.5);
+  stimmung = 0.6;
+}
+function einmal(name, t) { if (walkon.t >= t && !walkon.ereignisse.has(name)) { walkon.ereignisse.add(name); return true; } return false; }
+function walkonUpdate(dt) {
+  const w = walkon; w.t += dt;
+  const t = w.t, BEGINN = 1.6, DAUER = 7.0;
+  const k = Math.min(1, Math.max(0, (t - BEGINN) / DAUER));
+  const ease = k < 0.9 ? k : k;   // gleichmäßiges Gehen
+  const pz = LAUF_START + 0.4 + (LAUF_ENDE - LAUF_START - 0.4) * ease;
+  const geht = k > 0 && k < 1;
+  const f = figur;
+  f.g.position.z = pz;
+  if (geht) w.ph += dt * 6.2;
+  const sw = geht ? Math.sin(w.ph) : 0;
+  f.beine[0].rotation.x = sw * 0.5; f.beine[1].rotation.x = -sw * 0.5;
+  f.koerperTeile.position.y = geht ? Math.abs(Math.cos(w.ph)) * 0.03 : 0;
+  if (t < BEGINN + DAUER + 0.3) {
+    f.arme[0].rotation.x = -sw * 0.4; f.arme[1].rotation.x = sw * 0.4;
+    f.arme[0].rotation.z = -0.08; f.arme[1].rotation.z = 0.08;
+    // auf halber Strecke kurz die Faust zum Publikum
+    if (t > 4.2 && t < 5.4) { const a = Math.sin((t - 4.2) / 1.2 * Math.PI); f.arme[1].rotation.z = 0.08 + a * 2.4; f.arme[1].rotation.x = 0; }
+  } else {
+    // am Ende umdrehen und beide Arme hoch
+    const j = Math.min(1, (t - BEGINN - DAUER - 0.3) / 0.6);
+    f.g.rotation.y = j * Math.PI;
+    for (const [i, s] of [[0, -1], [1, 1]]) { f.arme[i].rotation.z = s * (0.08 + j * 2.5); f.arme[i].rotation.x = 0; }
+  }
+  folgeSpot.target.position.set(0, 1, pz); folgeSpot.position.set(0, 6.4, pz + 2.5);
+
+  // Ereignisse
+  if (einmal('ansage2', 0.9)) ansage('MAKE SOME NOISE FOR…');
+  if (einmal('name', 1.8)) { ansage(''); $('woName').classList.add('zeigen'); sound.jubel(1); stimmung = 1; pyro(-1.3, 0.05, LAUF_START - 0.3, 0.9, 1.2); pyro(1.3, 0.05, LAUF_START - 0.3, 0.9, 1.2); }
+  PYRO_STELLEN.forEach((p, i) => {
+    const ankunft = BEGINN + (LAUF_START + 0.4 - p.z) / (LAUF_START + 0.4 - LAUF_ENDE) * DAUER - 0.4;
+    if (einmal('p' + i, ankunft)) pyro(p.x, p.y, p.z, 0.55, 0.8);
+  });
+  if (einmal('nameWeg', 7.2)) $('woName').classList.remove('zeigen');
+  if (einmal('finale', BEGINN + DAUER + 0.5)) {
+    ansage("LET'S PLAY DARTS!");
+    sound.jubel(1.2);
+    pyro(-1.6, 0.05, 1.2, 1.2, 1.3); pyro(1.6, 0.05, 1.2, 1.2, 1.3);
+    konfettiRegen(new THREE.Vector3(0, 4.2, 4.5), 5, grafikHoch ? 900 : 350);
+  }
+  if (einmal('ende', BEGINN + DAUER + 3.3)) walkonEnde();
+
+  // Kamera: TV-Regie mit Schnitten
+  const zeit = performance.now() / 1000;
+  const weit = camera.aspect < 1 ? 1.45 : 1;   // Hochformat: Kamera etwas weiter weg
+  if (t < 1.6) {
+    camera.position.set(Math.sin(t * 0.4) * 0.6, 4.6 - t * 0.4, 2.6 + t * 0.5);
+    blick.set(0, 1.2, LAUF_START);
+  } else if (t < 4.6) {
+    camera.position.set(0.75 * weit, 1.65, pz - 2.6 * weit);
+    blick.set(0, 1.45, pz);
+  } else if (t < 7.0) {
+    const q = (t - 4.6) / 2.4;
+    camera.position.set(0.62 - q * 0.2, 0.85, pz - 1.9 * weit);
+    blick.set(-0.1, 1.5, pz + 0.6);
+  } else {
+    const q = Math.min(1, (t - 7.0) / 4);
+    camera.position.set(0.2 - q * 0.4, 1.8 + q * 0.5, 7.6 + q * 0.8);
+    blick.set(0, 1.55, 2.4);
+  }
+  if (pyroLicht.intensity > 3) camera.position.y += Math.sin(zeit * 70) * 0.004 * pyroLicht.intensity / 12;
+  camera.lookAt(blick);
+}
+function walkonEnde() {
+  if (!walkon || walkon.fertig) return;
+  walkon.fertig = true;
+  $('blende').classList.add('an');
+  sound.musikStop(0.8);
+  setTimeout(() => {
+    walkon = null;
+    figur.g.visible = false;
+    folgeSpot.intensity = 0;
+    ansage(''); $('woName').classList.remove('zeigen');
+    camera.position.copy(KAM); blick.copy(BLICK); camera.lookAt(blick);
+    groesse();
+    stimmung = 0.3;
+    sound.menge(0.05, 1.5);
+    neuesSpiel('spiel');
+    $('blende').classList.remove('an');
+  }, 380);
+}
 
 // ================== PHYSIK ==================
 function schritt(p, v, dt) {
@@ -445,7 +1092,8 @@ function neuesSpiel(m) {
   zugWuerfe = [];
   sperre = false; laeuft = true;
   zeigeScreen('hud');
-  $('modusName').textContent = m === 'spiel' ? '501 · DOUBLE OUT' : 'TRAINING';
+  $('modusName').textContent = spielerName + ' · ' + (m === 'spiel' ? '501' : 'TRAINING');
+  sound.start(); sound.menge(0.05, 1.5);
   $('restLabel').textContent = m === 'spiel' ? 'REST' : 'PUNKTE';
   $('stufeName').textContent = STUFEN[stufe].name.toUpperCase();
   $('kraftZeiger').style.display = 'none';
@@ -485,6 +1133,9 @@ function treffer(t) {
     rest = 0;
     gesamtPunkte += zugPunkte + t.wert;
     banner('GAME SHOT!', true);
+    sound.jubel(1.5);
+    pyro(-0.62, 0.05, 0.5, 1.0, 0.9); pyro(0.62, 0.05, 0.5, 1.0, 0.9);
+    konfettiRegen(new THREE.Vector3(0, BOARD_Y + 0.5, 0.8), 1.6, grafikHoch ? 700 : 250);
     sperre = true; laeuft = false;
     setTimeout(zeigeEnde, 1700);
   } else {
@@ -500,8 +1151,14 @@ function einzelAnsage(t) {
   else banner(t.text, t.kurz === 'T20' || t.kurz === 'BULL');
 }
 function zugAnsage() {
-  if (zugPunkte === 180) banner('ONE HUNDRED AND EIGHTY!', true);
-  else banner(String(zugPunkte), zugPunkte >= 100);
+  if (zugPunkte === 180) {
+    banner('ONE HUNDRED AND EIGHTY!', true);
+    sound.jubel(1.3);
+    konfettiRegen(new THREE.Vector3(0, BOARD_Y + 0.5, 0.7), 1.4, grafikHoch ? 500 : 200);
+  } else {
+    banner(String(zugPunkte), zugPunkte >= 100);
+    if (zugPunkte >= 100) sound.jubel(0.6); else if (zugPunkte >= 60) sound.jubel(0.25);
+  }
 }
 
 function zugEnde() {
@@ -541,7 +1198,7 @@ function banner(text, gross = false) {
 }
 
 function zeigeScreen(name) {
-  for (const s of ['menue', 'hud', 'ende']) $(s).classList.toggle('aktiv', s === name);
+  for (const s of ['menue', 'hud', 'ende', 'walkon']) $(s).classList.toggle('aktiv', s === name);
   if (name === 'ende') $('hud').classList.add('aktiv');
 }
 
@@ -659,6 +1316,8 @@ function einschlag(d, hit) {
     d.basis = d.mesh.quaternion.clone();
     d.wackel = 1;
     kameraFokus(hit);
+    sound.treffer();
+    treffFunken(hit.clone().setZ(0.01));
     treffer(wertung(dx, dy));
   } else {
     // Abpraller an der Umrandung: fällt zu Boden
@@ -703,6 +1362,7 @@ function kameraFokus(hit) {
   fokus = { pos:new THREE.Vector3(hit.x * 0.5, hit.y + 0.03, 1.55), look:hit.clone(), bis:performance.now() + 450 };
 }
 function kameraUpdate(dt, jetzt) {
+  if (walkon) { handPfeil.visible = false; return; }
   if (fokus && jetzt > fokus.bis) fokus = null;
   const zielPos = fokus ? fokus.pos : KAM, zielBlick = fokus ? fokus.look : BLICK;
   const k = 1 - Math.exp(-dt * (fokus ? 6 : 9));
@@ -717,10 +1377,13 @@ function groesse() {
   const w = innerWidth, h = innerHeight, aspekt = w / h;
   renderer.setPixelRatio(grafikHoch ? Math.min(devicePixelRatio, 2) : 1);
   renderer.setSize(w, h);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
   const abstand = KAM.distanceTo(BLICK);
   const noetig = Math.max(0.68, 0.56 / aspekt);           // sichtbare Höhe in Metern
   const fov = 2 * Math.atan(noetig / 2 / abstand) * 180 / Math.PI;
   for (const cam of [camera, zielKamera]) { cam.aspect = aspekt; cam.fov = fov; cam.updateProjectionMatrix(); }
+  if (walkon) { camera.fov = aspekt < 1 ? 64 : 46; camera.updateProjectionMatrix(); }
   zielKamera.position.copy(KAM); zielKamera.lookAt(BLICK); zielKamera.updateMatrixWorld();
   // Pfeil in der Hand unten rechts ins Bild setzen
   const halbH = 0.3 * Math.tan(fov * Math.PI / 360);
@@ -737,8 +1400,25 @@ function grafikSetzen() {
 }
 
 // ================== MENÜS ==================
-$('startSpiel').onclick = () => neuesSpiel('spiel');
+$('startSpiel').onclick = () => { sound.start(); walkonAn ? starteWalkon() : neuesSpiel('spiel'); };
 $('startTraining').onclick = () => neuesSpiel('training');
+$('nameFeld').value = spielerName; $('spitzFeld').value = spitzName;
+$('nameFeld').oninput = e => { spielerName = e.target.value.trim().toUpperCase() || 'SPIELER'; speichern(); };
+$('spitzFeld').oninput = e => { spitzName = e.target.value.trim().toUpperCase(); speichern(); };
+for (const f of ['nameFeld', 'spitzFeld']) $(f).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
+function knoepfeText() {
+  $('walkonKnopf').innerHTML = 'Walk-On: <b>' + (walkonAn ? 'An' : 'Aus') + '</b>';
+  $('soundKnopf').innerHTML = 'Sound: <b>' + (soundAn ? 'An' : 'Aus') + '</b>';
+  $('musikKnopf').innerHTML = 'Musik: <b>' + MUSIKSTILE[musikStil] + '</b>';
+}
+knoepfeText();
+$('walkonKnopf').onclick = () => { walkonAn = !walkonAn; knoepfeText(); speichern(); };
+$('soundKnopf').onclick = () => { soundAn = !soundAn; knoepfeText(); speichern(); sound.start(); if (!soundAn) { sound.menge(0, 0.2); sound.musikStop(0.1); } };
+$('musikKnopf').onclick = () => {
+  musikStil = (musikStil + 1) % MUSIKSTILE.length; knoepfeText(); speichern();
+  sound.start(); sound.musikStart(musikStil); clearTimeout(window._probe); window._probe = setTimeout(() => { if (!walkon) sound.musikStop(0.6); }, 3500);
+};
+$('skipKnopf').onclick = () => walkonEnde();
 $('stufeKnopf').onclick = () => {
   stufe = (stufe + 1) % STUFEN.length;
   $('stufeKnopf').innerHTML = 'Stufe: <b>' + STUFEN[stufe].name + '</b>';
@@ -749,6 +1429,8 @@ $('grafikKnopf').onclick = () => {
   grafikSetzen();
 };
 function zumMenue() {
+  if (walkon) { walkon = null; figur.g.visible = false; folgeSpot.intensity = 0; sound.musikStop(0.3); camera.position.copy(KAM); blick.copy(BLICK); groesse(); ansage(''); $('woName').classList.remove('zeigen'); }
+  sound.menge(0, 0.6);
   laeuft = false; sperre = false; fokus = null;
   entfernePfeile();
   fadenkreuz.visible = false;
@@ -758,6 +1440,7 @@ $('menueKnopf').onclick = zumMenue;
 $('zumMenue').onclick = zumMenue;
 $('nochmal').onclick = () => neuesSpiel(modus);
 addEventListener('keydown', e => {
+  if (walkon && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { walkonEnde(); return; }
   if (e.key === 'Escape' && $('hud').classList.contains('aktiv')) zumMenue();
   if (e.key === 'Enter' && $('ende').classList.contains('aktiv')) neuesSpiel(modus);
 });
@@ -766,11 +1449,16 @@ addEventListener('keydown', e => {
 let letzte = performance.now();
 function loop(jetzt) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (jetzt - letzte) / 1000);
+  const rohDt = (jetzt - letzte) / 1000;
+  const dt = Math.min(0.05, rohDt);
   letzte = jetzt;
+  const t = jetzt / 1000;
   physik(dt);
+  if (walkon) { walkonUpdate(Math.min(0.25, rohDt)); publikumUpdate(t); kegelUpdate(t); for (const b of ARENA_BANDEN) b.userData.tex.offset.x = (t * 0.05) % 1; }
   kameraUpdate(dt, jetzt);
-  renderer.render(scene, camera);
+  fontaenenUpdate(dt);
+  for (const p of ALLE_PARTIKEL) p.update(dt, t);
+  if (grafikHoch) composer.render(); else renderer.render(scene, camera);
 }
 requestAnimationFrame(loop);
 </script>
